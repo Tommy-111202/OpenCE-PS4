@@ -8,46 +8,33 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: pacbrew/ps4-openorbis:latest
+
     steps:
-      - name: Checkout OpenCE-PS4
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           path: opence
 
-      - name: Checkout ps4-kit
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: iHaiDeeZ/ps4-kit
           path: ps4-kit
 
-      - name: Install Clang 22 and tools
+      - name: Setup Clang 22 & Deps
         run: |
-          apt-get update
-          apt-get install -y wget gnupg software-properties-common lsb-release ninja-build cmake python3 python3-pil meson glslang-tools bison flex
+          apt-get update && apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build glslang-tools python3
           wget -qO- https://llvm.org | tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc
           add-apt-repository -y "deb http://llvm.org(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-22 main"
-          apt-get update
-          apt-get install -y clang-22 lld-22 llvm-22
+          apt-get update && apt-get install -y clang-22 lld-22 llvm-22
 
-      - name: Build sysroot and prepare tree
+      - name: Build Sysroot & PKG
         run: |
-          mv ps4-kit ~/ps4-kit
-          mv opence ~/opence
-          bash ~/ps4-kit/toolchain/prepare-sysroot.sh
-          bash ~/ps4-kit/toolchain/build-libcxx.sh
-          mkdir -p ~/ssbu-build
-          cp -r ~/ps4kit-build/sysroot ~/ssbu-build/ 2>/dev/null || true
-          cp -r ~/ps4-kit/sysroot ~/ssbu-build/ 2>/dev/null || true
-          cp -r /opt/pacbrew/ps4/openorbis/bin/PkgTool* ~/ssbu-build/ 2>/dev/null || true
-          cd ~/opence
-          chmod +x scripts/*.sh
-          ./scripts/seed-build-tree.sh
-          ./scripts/clone-opence.sh
-          ./scripts/build-mesa.sh
-          OPENCE_MAPS="" OPENCE_VERSION=00.04 ./scripts/build-opence.sh
+          ln -s $GITHUB_WORKSPACE/ps4-kit ~/ps4-kit && ln -s $GITHUB_WORKSPACE/opence ~/opence
+          cd ~/ps4-kit && bash toolchain/prepare-sysroot.sh && bash toolchain/build-libcxx.sh && bash scripts/seed-build-tree.sh
+          cd ~/opence && SEED_SYSROOT=~/ps4kit-build/sysroot bash scripts/seed-build-tree.sh
+          bash scripts/clone-opence.sh && bash scripts/build-mesa.sh
+          OPENCE_MAPS="" OPENCE_VERSION=00.04 bash scripts/build-opence.sh
 
-      - name: Upload PKG
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: OpenCE-v00.04
-          path: ~/opence/out/OpenCE-v00.04.pkg
+          name: OpenCE-PS4-PKG
+          path: ~/opence/out/*.pkg
