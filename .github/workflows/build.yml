@@ -46,13 +46,8 @@ jobs:
           bash toolchain/build-libcxx.sh || true
           mkdir -p ~/ps4kit-build/host-compat ~/ps4kit-build/src ~/cemups4-build/host-tools/bin
           ln -s /usr/bin/glslangValidator ~/cemups4-build/host-tools/bin/glslangValidator
-          MESA_BASE=$(grep -Eho '[0-9a-f]{40}' ~/opence/scripts/build-mesa.sh ~/ps4-kit/gpu/* ~/ps4-kit/gpu/*/* 2>/dev/null | head -n 1)
-          echo "Detected Mesa base commit: $MESA_BASE"
           FD_HOST="gitlab.freedesktop.org"
-          git clone "https://${FD_HOST}/mesa/mesa.git" ~/ps4kit-build/src/mesa
-          if [ -n "$MESA_BASE" ]; then
-            git -C ~/ps4kit-build/src/mesa checkout "$MESA_BASE"
-          fi
+          git clone --branch mesa-26.0.4 --depth 1 "https://${FD_HOST}/mesa/mesa.git" ~/ps4kit-build/src/mesa
           git -C ~/ps4kit-build/src/mesa checkout -b ps4
           ln -s ~/ps4kit-build ~/ssbu-build
           cd ~/opence && SEED_SYSROOT=~/ps4kit-build/sysroot bash scripts/seed-build-tree.sh || true
