@@ -36,7 +36,7 @@ jobs:
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
 
-          path: opence/out/*.pkg
+    
         with:
           name: OpenCE-PS4-PKG
           path: opence/out/*.pkg
