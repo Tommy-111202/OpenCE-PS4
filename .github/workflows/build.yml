@@ -48,6 +48,7 @@ jobs:
           ln -s /usr/bin/glslangValidator ~/cemups4-build/host-tools/bin/glslangValidator
           FD_HOST="gitlab.freedesktop.org"
           git clone --depth 1 "https://${FD_HOST}/mesa/mesa.git" ~/ps4kit-build/src/mesa
+          git -C ~/ps4kit-build/src/mesa update-ref refs/remotes/origin/ps4 HEAD
           ln -s ~/ps4kit-build ~/ssbu-build
           cd ~/opence && SEED_SYSROOT=~/ps4kit-build/sysroot bash scripts/seed-build-tree.sh || true
           bash scripts/clone-opence.sh && bash scripts/build-mesa.sh
