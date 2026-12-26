@@ -21,7 +21,7 @@ jobs:
 
       - name: Setup Clang 22 & Deps
         run: |
-          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build glslang-tools python3-mako dotnet-sdk-8.0
+          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build glslang-tools python3-mako 
           LLVM_HOST="apt.llvm.org"
           wget "https://${LLVM_HOST}/llvm.sh" && chmod +x llvm.sh && sudo ./llvm.sh 22
 
