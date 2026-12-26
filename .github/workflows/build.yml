@@ -6,33 +6,39 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: pacbrew/ps4-openorbis:latest
     steps:
       - name: Checkout OpenCE-PS4
         uses: actions/checkout@v4
         with:
           path: opence
 
-      - name: Checkout SSBU-PS4 for toolchain tree
+      - name: Checkout ps4-kit
         uses: actions/checkout@v4
         with:
-          repository: iHaiDeeZ/SSBU-PS4
-          path: ssbu-repo
+          repository: iHaiDeeZ/ps4-kit
+          path: ps4-kit
 
-      - name: Install dependencies and Clang 22
+      - name: Install Clang 22 and tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y wget gnupg software-properties-common ninja-build cmake python3 python3-pil meson glslang-tools bison flex libwayland-dev libx11-dev
-          wget -qO- https://llvm.org | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc
-          sudo add-apt-repository -y "deb http://llvm.org(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-22 main"
-          sudo apt-get update
-          sudo apt-get install -y clang-22 lld-22 llvm-22
+          apt-get update
+          apt-get install -y wget gnupg software-properties-common lsb-release ninja-build cmake python3 python3-pil meson glslang-tools bison flex
+          wget -qO- https://llvm.org | tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc
+          add-apt-repository -y "deb http://llvm.org(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-22 main"
+          apt-get update
+          apt-get install -y clang-22 lld-22 llvm-22
 
-      - name: Prepare build tree
+      - name: Build sysroot and prepare tree
         run: |
-          mkdir -p ~/ssbu-build
-          if [ -d "ssbu-repo/sysroot" ]; then cp -r ssbu-repo/sysroot ~/ssbu-build/; fi
-          if [ -d "ssbu-repo/PkgTool" ]; then cp -r ssbu-repo/PkgTool ~/ssbu-build/; fi
+          mv ps4-kit ~/ps4-kit
           mv opence ~/opence
+          bash ~/ps4-kit/toolchain/prepare-sysroot.sh
+          bash ~/ps4-kit/toolchain/build-libcxx.sh
+          mkdir -p ~/ssbu-build
+          cp -r ~/ps4kit-build/sysroot ~/ssbu-build/ 2>/dev/null || true
+          cp -r ~/ps4-kit/sysroot ~/ssbu-build/ 2>/dev/null || true
+          cp -r /opt/pacbrew/ps4/openorbis/bin/PkgTool* ~/ssbu-build/ 2>/dev/null || true
           cd ~/opence
           chmod +x scripts/*.sh
           ./scripts/seed-build-tree.sh
