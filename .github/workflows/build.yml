@@ -6,15 +6,15 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: pacbrew/ps4-openorbis:latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout OpenCE-PS4
+        uses: actions/checkout@v4
         with:
           path: opence
 
-      - uses: actions/checkout@v4
+      - name: Checkout ps4-kit
+        uses: actions/checkout@v4
         with:
           repository: iHaiDeeZ/ps4-kit
           path: ps4-kit
@@ -33,7 +33,12 @@ jobs:
           bash scripts/clone-opence.sh && bash scripts/build-mesa.sh
           OPENCE_MAPS="" OPENCE_VERSION=00.04 bash scripts/build-opence.sh
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload PKG Artifact
+        uses: actions/upload-artifact@v4
+
         with:
           name: OpenCE-PS4-PKG
-          path: ~/opence/out/*.pkg
+          path: opence/out/*.pkg
+        with:
+          name: OpenCE-PS4-PKG
+          path: opence/out/*.pkg
