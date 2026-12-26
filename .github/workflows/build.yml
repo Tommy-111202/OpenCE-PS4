@@ -51,6 +51,7 @@ jobs:
           git -C ~/ps4kit-build/src/mesa checkout -b ps4
           ln -s ~/ps4kit-build ~/ssbu-build
           cd ~/opence && SEED_SYSROOT=~/ps4kit-build/sysroot bash scripts/seed-build-tree.sh || true
+          find ~/ -name "mesa-ps4-cross.ini" -exec cp {} ~/cemups4-build/ \;
           bash scripts/clone-opence.sh && bash scripts/build-mesa.sh
           OPENCE_MAPS="" OPENCE_VERSION=00.04 bash scripts/build-opence.sh
           mkdir -p $GITHUB_WORKSPACE/final-pkg
