@@ -21,10 +21,10 @@ jobs:
 
       - name: Setup Clang 22 & Deps
         run: |
-          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build meson pkg-config glslang-tools python3-mako python3-yaml
+          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build meson pkg-config glslang-tools python3-mako python3-yaml python3-venv
           LLVM_HOST="apt.llvm.org"
           wget "https://${LLVM_HOST}/llvm.sh" && chmod +x llvm.sh && sudo ./llvm.sh 22
-          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-ranlib llvm-strip; do
+          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-ranlib llvm-size llvm-strip; do
             sudo ln -sf /usr/bin/${tool}-22 /usr/bin/${tool}-21
           done
 
@@ -40,22 +40,30 @@ jobs:
           if [ "$BASE_DIR" != "/opt/pacbrew/ps4/openorbis" ]; then
             sudo cp -r "$BASE_DIR"/* /opt/pacbrew/ps4/openorbis/
           fi
-          ln -s $GITHUB_WORKSPACE/ps4-kit ~/ps4-kit && ln -s $GITHUB_WORKSPACE/opence ~/opence
-          chmod -R +x ~/ps4-kit ~/opence
-          cd ~/ps4-kit && bash toolchain/prepare-sysroot.sh
-          bash toolchain/build-libcxx.sh || true
-          mkdir -p ~/ps4kit-build/host-compat ~/ps4kit-build/src ~/cemups4-build/host-tools/bin
-          ln -s /usr/bin/glslangValidator ~/cemups4-build/host-tools/bin/glslangValidator
-          FD_HOST="gitlab.freedesktop.org"
-          git clone --branch mesa-26.0.4 --depth 1 "https://${FD_HOST}/mesa/mesa.git" ~/ps4kit-build/src/mesa
-          git -C ~/ps4kit-build/src/mesa checkout -b ps4
+          ln -s $GITHUB_WORKSPACE/ps4-kit ~/ps4-kit
+          ln -s $GITHUB_WORKSPACE/opence ~/opence
+          chmod -R +x ~/ps4-kit/ ~/opence/
+
+          cd ~/ps4-kit
+          bash toolchain/build-libcxx.sh
+          bash gpu/build-mesa.sh
+          git -C ~/ps4kit-build/src/mesa branch -f ps4
           ln -s ~/ps4kit-build ~/ssbu-build
-          cd ~/opence && SEED_SYSROOT=~/ps4kit-build/sysroot bash scripts/seed-build-tree.sh || true
-          find ~/ -name "mesa-ps4-cross.ini" -exec cp {} ~/cemups4-build/ \;
-          bash scripts/clone-opence.sh && bash scripts/build-mesa.sh
+          mkdir -p ~/cemups4-build/host-tools/bin
+          cp ~/ps4kit-build/mesa-ps4-cross.ini ~/cemups4-build/
+          ln -s /usr/bin/glslangValidator ~/cemups4-build/host-tools/bin/
+          ln -s ~/ps4kit-build/mesa-venv ~/cemups4-build/mesa-venv
+          sed -i 's/ps4_mcontext_pad/smw_ps4_pad/' ~/ps4kit-build/sysroot/libc-overlay/bits/signal.h
+          mkdir -p ~/ps4kit-build/host-compat ~/ps4kit-build/tools/{pkgtool-fixed,dotnet}
+
+          cd ~/opence
+          bash scripts/seed-build-tree.sh
+          bash scripts/clone-opence.sh
+          bash scripts/build-mesa.sh
           OPENCE_MAPS="" OPENCE_VERSION=00.04 bash scripts/build-opence.sh
+
           mkdir -p $GITHUB_WORKSPACE/final-pkg
-          find ~/opence ~/opence-build -name "*.pkg" -exec cp {} $GITHUB_WORKSPACE/final-pkg/ \;
+          find ~/opence/out ~/opence-build/out -name "*.pkg" -exec cp {} $GITHUB_WORKSPACE/final-pkg/ \;
 
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
