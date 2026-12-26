@@ -19,22 +19,29 @@ jobs:
           repository: iHaiDeeZ/ps4-kit
           path: ps4-kit
 
-      - name: Checkout OpenOrbis Toolchain
-        uses: actions/checkout@v4
-        with:
-          repository: OpenOrbis/OpenOrbis-PS4-Toolchain
-          path: openorbis
-
       - name: Setup Clang 22 & Deps
         run: |
-          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build glslang-tools python3-mako
+          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build glslang-tools python3-mako unzip
           LLVM_HOST="apt.llvm.org"
           wget "https://${LLVM_HOST}/llvm.sh" && chmod +x llvm.sh && sudo ./llvm.sh 22
 
       - name: Build Sysroot & PKG
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          sudo mkdir -p /opt/pacbrew/ps4
-          sudo ln -s $GITHUB_WORKSPACE/openorbis /opt/pacbrew/ps4/openorbis
+          sudo mkdir -p /opt/pacbrew/ps4/openorbis /tmp/oo
+          gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "*" --dir /tmp/oo
+          ls -la /tmp/oo
+          if ls /tmp/oo/*.tar.gz 1> /dev/null 2>&1; then
+            sudo tar -xzf /tmp/oo/*.tar.gz -C /opt/pacbrew/ps4/openorbis
+          elif ls /tmp/oo/*.zip 1> /dev/null 2>&1; then
+            sudo unzip -q /tmp/oo/*.zip -d /opt/pacbrew/ps4/openorbis
+          fi
+          INC_DIR=$(find /opt/pacbrew/ps4/openorbis -type d -name "include" | head -n 1)
+          BASE_DIR=$(dirname "$INC_DIR")
+          if [ "$BASE_DIR" != "/opt/pacbrew/ps4/openorbis" ]; then
+            sudo cp -r "$BASE_DIR"/* /opt/pacbrew/ps4/openorbis/
+          fi
           ln -s $GITHUB_WORKSPACE/ps4-kit ~/ps4-kit && ln -s $GITHUB_WORKSPACE/opence ~/opence
           cd ~/ps4-kit && bash toolchain/prepare-sysroot.sh && bash toolchain/build-libcxx.sh && bash scripts/seed-build-tree.sh
           cd ~/opence && SEED_SYSROOT=~/ps4kit-build/sysroot bash scripts/seed-build-tree.sh
