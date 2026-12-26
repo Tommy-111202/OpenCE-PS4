@@ -45,6 +45,8 @@ jobs:
           chmod -R +x ~/ps4-kit/ ~/opence/
 
           cd ~/ps4-kit
+          sed -i '/^# --- configure + build/i sed -i "/qsort_s/d" "$SRC/meson.build"' gpu/build-mesa.sh
+          sed -i '/^# Crema.s cross file/i sed -i "/qsort_s/d" "$SRC/meson.build"' ~/opence/scripts/build-mesa.sh
           bash toolchain/build-libcxx.sh
           bash gpu/build-mesa.sh
           git -C ~/ps4kit-build/src/mesa branch -f ps4
