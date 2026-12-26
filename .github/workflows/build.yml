@@ -24,6 +24,9 @@ jobs:
           sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build meson pkg-config glslang-tools python3-mako python3-yaml
           LLVM_HOST="apt.llvm.org"
           wget "https://${LLVM_HOST}/llvm.sh" && chmod +x llvm.sh && sudo ./llvm.sh 22
+          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-ranlib llvm-strip; do
+            sudo ln -sf /usr/bin/${tool}-22 /usr/bin/${tool}-21
+          done
 
       - name: Build Sysroot & PKG
         env:
