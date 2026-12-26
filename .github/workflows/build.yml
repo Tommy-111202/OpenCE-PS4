@@ -39,7 +39,7 @@ jobs:
           fi
           ln -s $GITHUB_WORKSPACE/ps4-kit ~/ps4-kit && ln -s $GITHUB_WORKSPACE/opence ~/opence
           chmod -R +x ~/ps4-kit ~/opence
-          cd ~/ps4-kit && bash toolchain/prepare-sysroot.sh && bash toolchain/build-libcxx.sh
+          cd ~/ps4-kit && bash toolchain/prepare-sysroot.sh && bash toolchain/build-libcxx.sh && bash scripts/seed-build-tree.sh
           ln -s ~/ps4kit-build ~/ssbu-build
           cd ~/opence && SEED_SYSROOT=~/ps4kit-build/sysroot bash scripts/seed-build-tree.sh
           bash scripts/clone-opence.sh && bash scripts/build-mesa.sh
