@@ -21,7 +21,7 @@ jobs:
 
       - name: Setup Clang 22 & Deps
         run: |
-          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build meson pkg-config glslang-tools python3-mako
+          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build meson pkg-config glslang-tools python3-mako python3-yaml
           LLVM_HOST="apt.llvm.org"
           wget "https://${LLVM_HOST}/llvm.sh" && chmod +x llvm.sh && sudo ./llvm.sh 22
 
@@ -39,14 +39,17 @@ jobs:
           fi
           ln -s $GITHUB_WORKSPACE/ps4-kit ~/ps4-kit && ln -s $GITHUB_WORKSPACE/opence ~/opence
           chmod -R +x ~/ps4-kit ~/opence
-          cd ~/ps4-kit && bash toolchain/prepare-sysroot.sh && bash toolchain/build-libcxx.sh && bash scripts/seed-build-tree.sh
+          cd ~/ps4-kit && bash toolchain/prepare-sysroot.sh && bash toolchain/build-libcxx.sh
+          cp -r ~/ps4-kit/host-compat ~/ps4kit-build/ 2>/dev/null || mkdir -p ~/ps4kit-build/host-compat
           ln -s ~/ps4kit-build ~/ssbu-build
           cd ~/opence && SEED_SYSROOT=~/ps4kit-build/sysroot bash scripts/seed-build-tree.sh
           bash scripts/clone-opence.sh && bash scripts/build-mesa.sh
           OPENCE_MAPS="" OPENCE_VERSION=00.04 bash scripts/build-opence.sh
+          mkdir -p $GITHUB_WORKSPACE/final-pkg
+          find ~/opence ~/opence-build -name "*.pkg" -exec cp {} $GITHUB_WORKSPACE/final-pkg/ \;
 
       - name: Upload PKG Artifact
         uses: actions/upload-artifact@v4
         with:
           name: OpenCE-PS4-PKG
-          path: opence/out/*.pkg
+          path: final-pkg/*.pkg
