@@ -21,7 +21,7 @@ jobs:
 
       - name: Setup Clang 22 & Deps
         run: |
-          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build glslang-tools python3-mako unzip
+          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build glslang-tools python3-mako
           LLVM_HOST="apt.llvm.org"
           wget "https://${LLVM_HOST}/llvm.sh" && chmod +x llvm.sh && sudo ./llvm.sh 22
 
@@ -29,14 +29,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          sudo mkdir -p /opt/pacbrew/ps4/openorbis /tmp/oo
-          gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "*" --dir /tmp/oo
-          ls -la /tmp/oo
-          if ls /tmp/oo/*.tar.gz 1> /dev/null 2>&1; then
-            sudo tar -xzf /tmp/oo/*.tar.gz -C /opt/pacbrew/ps4/openorbis
-          elif ls /tmp/oo/*.zip 1> /dev/null 2>&1; then
-            sudo unzip -q /tmp/oo/*.zip -d /opt/pacbrew/ps4/openorbis
-          fi
+          sudo mkdir -p /opt/pacbrew/ps4/openorbis && mkdir -p /tmp/oo
+          gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "toolchain-llvm-18.tar.gz" --dir /tmp/oo
+          sudo tar -xzf /tmp/oo/toolchain-llvm-18.tar.gz -C /opt/pacbrew/ps4/openorbis
           INC_DIR=$(find /opt/pacbrew/ps4/openorbis -type d -name "include" | head -n 1)
           BASE_DIR=$(dirname "$INC_DIR")
           if [ "$BASE_DIR" != "/opt/pacbrew/ps4/openorbis" ]; then
