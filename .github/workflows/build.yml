@@ -75,6 +75,11 @@ jobs:
           cd ~/opence
           bash scripts/seed-build-tree.sh
           bash scripts/clone-opence.sh
+          D=~/opence-build/src/OpenCE/build/ps4/third_party
+          mkdir -p $D
+          curl -sSfL -o /tmp/musl.tar.gz http://archive.ubuntu.com/ubuntu/pool/universe/m/musl/musl_1.2.5.orig.tar.gz
+          echo "a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4  /tmp/musl.tar.gz" | sha256sum -c
+          tar -xzf /tmp/musl.tar.gz -C $D
           bash scripts/build-mesa.sh
           OPENCE_MAPS="" OPENCE_VERSION=00.04 bash scripts/build-opence.sh
 
