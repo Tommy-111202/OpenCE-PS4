@@ -24,7 +24,7 @@ jobs:
 
       - name: Setup Clang 22 & Deps
         run: |
-          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build meson pkg-config glslang-tools python3-mako python3-yaml python3-venv
+          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build meson pkg-config glslang-tools python3-mako python3-yaml python3-venv python3-pil fonts-dejavu-core
           LLVM_HOST="apt.llvm.org"
           wget "https://${LLVM_HOST}/llvm.sh" && chmod +x llvm.sh && sudo ./llvm.sh 22
           for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-ranlib llvm-size llvm-strip; do
@@ -74,6 +74,22 @@ jobs:
 
           cd ~/opence
           bash scripts/seed-build-tree.sh
+
+          cd /tmp
+          curl -sSfL -o zlib.tar.gz https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz
+          echo "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23  zlib.tar.gz" | sha256sum -c
+          tar -xzf zlib.tar.gz
+          (
+            export PSB=$HOME/opence-build
+            source ~/ps4-kit/toolchain/env.sh
+            cd zlib-1.3.1
+            for f in adler32 compress crc32 deflate infback inffast inflate inftrees trees uncompr zutil; do
+              $PS4_CC $PS4_BASE_FLAGS -O2 -c $f.c -o $f.o
+            done
+            mkdir -p $PS4_SYSROOT/lib
+            $PS4_AR rcs $PS4_SYSROOT/lib/libz.a *.o
+          )
+          cd ~/opence
           bash scripts/clone-opence.sh
           D=~/opence-build/src/OpenCE/build/ps4/third_party
           mkdir -p $D
