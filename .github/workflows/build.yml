@@ -21,24 +21,29 @@ jobs:
 
       - name: Setup Clang 22 & Deps
         run: |
-          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build meson pkg-config glslang-tools python3-mako python3-yaml python3-venv
+          sudo apt-get update && sudo apt-get install -y wget gnupg lsb-release software-properties-common cmake ninja-build meson pkg-config glslang-tools python3-mako python3-yaml python3-venv pacman-package-manager libarchive-tools
           LLVM_HOST="apt.llvm.org"
           wget "https://${LLVM_HOST}/llvm.sh" && chmod +x llvm.sh && sudo ./llvm.sh 22
           for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-ranlib llvm-size llvm-strip; do
             sudo ln -sf /usr/bin/${tool}-22 /usr/bin/${tool}-21
           done
 
+      - name: Install PacBrew toolchain
+        run: |
+          printf '[options]\nArchitecture = auto\nSigLevel = Never\n[pacbrew]\nServer = http://pacbrew.mydedibox.fr/packages/\n' > /tmp/pacman.conf
+          sudo pacman --config /tmp/pacman.conf -Sy --noconfirm ps4-openorbis ps4-openorbis-portlibs
+
       - name: Build Sysroot & PKG
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          sudo mkdir -p /opt/pacbrew/ps4/openorbis && mkdir -p /tmp/oo
-          gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "toolchain-llvm-18.tar.gz" --dir /tmp/oo
-          sudo tar -xzf /tmp/oo/toolchain-llvm-18.tar.gz -C /opt/pacbrew/ps4/openorbis
-          INC_DIR=$(find /opt/pacbrew/ps4/openorbis -type d -name "include" | head -n 1)
-          BASE_DIR=$(dirname "$INC_DIR")
-          if [ "$BASE_DIR" != "/opt/pacbrew/ps4/openorbis" ]; then
-            sudo cp -r "$BASE_DIR"/* /opt/pacbrew/ps4/openorbis/
+          O=/opt/pacbrew/ps4/openorbis
+          if [ ! -d $O/samples/piglet ]; then
+            mkdir -p /tmp/oo/x
+            gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "toolchain-llvm-18.tar.gz" --dir /tmp/oo
+            tar -xzf /tmp/oo/toolchain-llvm-18.tar.gz -C /tmp/oo/x
+            sudo mkdir -p $O/samples
+            sudo cp -r "$(find /tmp/oo/x -type d -path '*samples/piglet' | head -n 1)" $O/samples/
           fi
           ln -s $GITHUB_WORKSPACE/ps4-kit ~/ps4-kit
           ln -s $GITHUB_WORKSPACE/opence ~/opence
@@ -47,6 +52,8 @@ jobs:
           cd ~/ps4-kit
           sed -i '/^# --- configure + build/i sed -i "/qsort_s/d" "$SRC/meson.build"' gpu/build-mesa.sh
           sed -i '/^# Crema.s cross file/i sed -i "/qsort_s/d" "$SRC/meson.build"' ~/opence/scripts/build-mesa.sh
+          awk '/^From [0-9a-f]+ Mon Sep 17/{n++} n!=3' ~/opence/patches/mesa-opence.patch > /tmp/mesa-opence.patch
+          cp /tmp/mesa-opence.patch ~/opence/patches/mesa-opence.patch
           bash toolchain/build-libcxx.sh
           bash gpu/build-mesa.sh
           git -C ~/ps4kit-build/src/mesa branch -f ps4
