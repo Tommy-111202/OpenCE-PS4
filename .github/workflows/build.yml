@@ -114,6 +114,7 @@ jobs:
               } *result = (void *)GUEST(uint8_t *, b);
 
               memset(result, 0, sizeof(*result));
+              host_logf(HOST_LOG_WARN, "statfs fix v00.05: 1 GB free");
               result->bsize = result->frsize = 4096;
               result->blocks = 1048576; /* 4 GB */
               result->bfree = result->bavail = 262144; /* 1 GB free */
@@ -133,7 +134,7 @@ jobs:
           echo "a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4  /tmp/musl.tar.gz" | sha256sum -c
           tar -xzf /tmp/musl.tar.gz -C $D
           bash scripts/build-mesa.sh
-          OPENCE_MAPS="" OPENCE_VERSION=00.04 bash scripts/build-opence.sh
+          OPENCE_MAPS="" OPENCE_VERSION=00.05 bash scripts/build-opence.sh
 
           mkdir -p $GITHUB_WORKSPACE/final-pkg
           find ~/opence/out ~/opence-build/out -name "*.pkg" -exec cp {} $GITHUB_WORKSPACE/final-pkg/ \;
