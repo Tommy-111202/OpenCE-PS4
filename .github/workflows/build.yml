@@ -59,6 +59,8 @@ jobs:
           sed -i '/^# --- configure + build/i sed -i "/qsort_s/d" "$SRC/meson.build"' gpu/build-mesa.sh
           sed -i '/^# Crema.s cross file/i sed -i "/qsort_s/d" "$SRC/meson.build"' ~/opence/scripts/build-mesa.sh
           sed -i '/^ninja -C "$SRC" ps4/i cat "$PS4_BUILD_ROOT/logs/configure.log"' ~/opence/scripts/build-opence.sh
+          awk '/^From [0-9a-f]+ Mon Sep 17/{n++} n!=3' ~/opence/patches/mesa-opence.patch > /tmp/mesa-opence.patch
+          cp /tmp/mesa-opence.patch ~/opence/patches/mesa-opence.patch
           bash toolchain/build-libcxx.sh
           bash gpu/build-mesa.sh
           git -C ~/ps4kit-build/src/mesa branch -f ps4
@@ -90,6 +92,41 @@ jobs:
 
           cd ~/opence
           bash scripts/clone-opence.sh
+
+          # Fix "not enough blocks": answer statfs/fstatfs instead of ENOSYS
+          python3 - <<'EOF'
+          import os
+          p = os.path.expanduser("~/opence-build/src/OpenCE/port/ps4/host/host_syscall.c")
+          s = open(p).read()
+          old = "\tcase GUEST_SYS_statfs:\n\tcase GUEST_SYS_fstatfs:\n"
+          anchor = "\tcase GUEST_SYS_statx:\n"
+          assert s.count(old) == 1 and s.count(anchor) == 1, "host_syscall.c is not the expected one"
+          fix = """case GUEST_SYS_statfs:
+          case GUEST_SYS_fstatfs:
+          {
+              /* the guest musl's struct statfs */
+              struct
+              {
+                  uint32_t type, bsize;
+                  uint64_t blocks, bfree, bavail, files, ffree;
+                  int32_t fsid[2];
+                  uint32_t namelen, frsize, flags, spare[4];
+              } *result = (void *)GUEST(uint8_t *, b);
+
+              memset(result, 0, sizeof(*result));
+              result->bsize = result->frsize = 4096;
+              result->blocks = 1048576; /* 4 GB */
+              result->bfree = result->bavail = 262144; /* 1 GB free */
+              result->files = result->ffree = 100000;
+              result->namelen = 255;
+              return 0;
+          }
+          """
+          s = s.replace(old, "").replace(anchor, fix + anchor)
+          open(p, "w").write(s)
+          print("statfs fix applied")
+          EOF
+
           D=~/opence-build/src/OpenCE/build/ps4/third_party
           mkdir -p $D
           curl -sSfL -o /tmp/musl.tar.gz http://archive.ubuntu.com/ubuntu/pool/universe/m/musl/musl_1.2.5.orig.tar.gz
