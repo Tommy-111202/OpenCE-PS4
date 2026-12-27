@@ -93,39 +93,25 @@ jobs:
           cd ~/opence
           bash scripts/clone-opence.sh
 
-          # Fix "not enough blocks": answer statfs/fstatfs instead of ENOSYS
+          # Fix "not enough blocks": posix_disk_space runs on the PS4 host, report 1 GB free
           python3 - <<'EOF'
-          import os
-          p = os.path.expanduser("~/opence-build/src/OpenCE/port/ps4/host/host_syscall.c")
+          import os, re
+          p = os.path.expanduser("~/opence-build/src/OpenCE/port/linux/src/posix_files.c")
           s = open(p).read()
-          old = "\tcase GUEST_SYS_statfs:\n\tcase GUEST_SYS_fstatfs:\n"
-          anchor = "\tcase GUEST_SYS_statx:\n"
-          assert s.count(old) == 1 and s.count(anchor) == 1, "host_syscall.c is not the expected one"
-          fix = """case GUEST_SYS_statfs:
-          case GUEST_SYS_fstatfs:
+          body = """int posix_disk_space(const char *path,
+          	posix_ulong *free_low, posix_ulong *free_high,
+          	posix_ulong *total_low, posix_ulong *total_high)
           {
-              /* the guest musl's struct statfs */
-              struct
-              {
-                  uint32_t type, bsize;
-                  uint64_t blocks, bfree, bavail, files, ffree;
-                  int32_t fsid[2];
-                  uint32_t namelen, frsize, flags, spare[4];
-              } *result = (void *)GUEST(uint8_t *, b);
-
-              memset(result, 0, sizeof(*result));
-              host_logf(HOST_LOG_WARN, "statfs fix v00.05: 1 GB free");
-              result->bsize = result->frsize = 4096;
-              result->blocks = 1048576; /* 4 GB */
-              result->bfree = result->bavail = 262144; /* 1 GB free */
-              result->files = result->ffree = 100000;
-              result->namelen = 255;
-              return 0;
+          	(void)path;
+          	split64(1ULL << 30, free_low, free_high);
+          	split64(4ULL << 30, total_low, total_high);
+          	return 0;
           }
           """
-          s = s.replace(old, "").replace(anchor, fix + anchor)
+          s, n = re.subn(r"int posix_disk_space\(.*?\n}\n", lambda m: body, s, flags=re.S)
+          assert n == 1, "posix_disk_space not found"
           open(p, "w").write(s)
-          print("statfs fix applied")
+          print("disk space fix applied")
           EOF
 
           D=~/opence-build/src/OpenCE/build/ps4/third_party
@@ -134,7 +120,7 @@ jobs:
           echo "a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4  /tmp/musl.tar.gz" | sha256sum -c
           tar -xzf /tmp/musl.tar.gz -C $D
           bash scripts/build-mesa.sh
-          OPENCE_MAPS="" OPENCE_VERSION=00.05 bash scripts/build-opence.sh
+          OPENCE_MAPS="" OPENCE_VERSION=00.06 bash scripts/build-opence.sh
 
           mkdir -p $GITHUB_WORKSPACE/final-pkg
           find ~/opence/out ~/opence-build/out -name "*.pkg" -exec cp {} $GITHUB_WORKSPACE/final-pkg/ \;
